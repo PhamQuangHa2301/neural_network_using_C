@@ -41,4 +41,6 @@ void nn_fit(NeuralNetwork* nn, Matrix inputs, Matrix targets, int epochs, int ve
 
 float nn_evaluate(NeuralNetwork* nn, Matrix inputs, Matrix targets);
 
+float nn_accuracy(NeuralNetwork* nn , Matrix inputs, Matrix targets);
+
 #endif

@@ -3,6 +3,20 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <assert.h>
+#include <time.h>
+
+static int row_argmax(Matrix row)
+{
+    int best = 0;
+    for (int col = 1; col < row.cols; col++)
+    {
+        if (row.data[col] > row.data[best])
+        {
+            best = col;
+        }
+    }
+    return best;
+}
 
 NeuralNetwork nn_create(int capacity)
 {
@@ -171,6 +185,8 @@ void nn_fit(NeuralNetwork* nn, Matrix inputs, Matrix targets, int epochs, int ve
     assert(targets.cols == nn->layers[nn->layer_count - 1].output_size);
 
     int samples = inputs.rows;
+    clock_t start_trainning = clock();
+    clock_t start_verbose = clock();
 
     for (int epoch = 0; epoch < epochs; epoch++)
     {
@@ -189,9 +205,15 @@ void nn_fit(NeuralNetwork* nn, Matrix inputs, Matrix targets, int epochs, int ve
 
         if (verbose > 0 && ((epoch + 1) % verbose == 0) || epoch == 0 || epoch == epochs - 1)
         {
-            printf("Epoch %d/%d - Loss: %.6f\n", epoch + 1, epochs, average_loss);
+            clock_t end_verbose = clock();
+            double verbose_sec = (double)(end_verbose - start_verbose) / CLOCKS_PER_SEC;
+            printf("Epoch %d/%d - Loss: %.6f - Time per %d epochs: %.2f\n", epoch + 1, epochs, average_loss, verbose, verbose_sec);
+            start_verbose = clock();
         }
     }
+    clock_t end_trainning = clock();
+    double trainning_time_sec = (double)(end_trainning - start_trainning) / CLOCKS_PER_SEC;
+    printf("Total Training Time: %.2f\n", trainning_time_sec);
 }
 
 float nn_evaluate(NeuralNetwork* nn, Matrix inputs, Matrix targets)
@@ -213,4 +235,29 @@ float nn_evaluate(NeuralNetwork* nn, Matrix inputs, Matrix targets)
         total_loss += loss;
     }
     return total_loss / inputs.rows;
+}
+
+float nn_accuracy(NeuralNetwork* nn, Matrix inputs, Matrix targets)
+{
+    assert(nn != NULL);
+    assert(nn->layer_count > 0);
+    assert(inputs.rows > 0 && inputs.rows == targets.rows);
+    assert(inputs.cols == nn->layers[0].input_size);
+    assert(targets.cols > 1);
+    assert(targets.cols == nn->layers[nn->layer_count - 1].output_size);
+
+    int correct = 0;
+    for (int i = 0; i < inputs.rows; i++)
+    {
+        Matrix input = matrix_get_row(inputs, i);
+        Matrix target = matrix_get_row(targets, i);
+        Matrix scores = nn_forward(nn, input);
+
+        if (row_argmax(scores) == row_argmax(target))
+        {
+            correct++;
+        }
+    }
+
+    return (float)correct / inputs.rows;
 }

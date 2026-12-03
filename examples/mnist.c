@@ -95,8 +95,8 @@ int main(void)
 {
     Matrix inputs;
     Matrix targets;
-    if (load_dataset("data/train-images.idx3-ubyte",
-                     "data/train-labels.idx1-ubyte",
+    if (load_dataset("data/MNIST/train-images.idx3-ubyte",
+                     "data/MNIST/train-labels.idx1-ubyte",
                      TRAIN_SAMPLES, &inputs, &targets) != EXIT_SUCCESS)
     {
         return EXIT_FAILURE;
@@ -105,10 +105,10 @@ int main(void)
 
     srand(42);
     MLP mlp = mlp_create(2);
-    mlp_add_layer(&mlp, mlp_layer_create_with_initializer(
+    mlp_add_layer(&mlp, dense_create_with_initializer(
         PIXELS, HIDDEN_UNITS, relu, relu_derivative, he_uniform
     ));
-    mlp_add_layer(&mlp, mlp_layer_create_with_initializer(
+    mlp_add_layer(&mlp, dense_create_with_initializer(
         HIDDEN_UNITS, CLASSES, sigmoid, sigmoid_derivative, xavier_uniform
     ));
 
@@ -121,8 +121,8 @@ int main(void)
 
     Matrix test_inputs;
     Matrix test_targets;
-    if (load_dataset("data/t10k-images.idx3-ubyte",
-                     "data/t10k-labels.idx1-ubyte",
+    if (load_dataset("data/MNIST/t10k-images.idx3-ubyte",
+                     "data/MNIST/t10k-labels.idx1-ubyte",
                      TEST_SAMPLES, &test_inputs, &test_targets) != EXIT_SUCCESS)
     {
         mlp_free(&mlp);

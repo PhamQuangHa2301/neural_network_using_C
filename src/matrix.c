@@ -7,15 +7,12 @@ Matrix matrix_create(int rows, int cols)
 {
     assert(rows > 0 && cols > 0);
 
-    Matrix m;
-
-    m.rows = rows;
-    m.cols = cols;
-    
-    m.data = calloc(
-        (size_t)rows * cols,
-        sizeof(float)
-    );
+    Matrix m = 
+    {
+        .rows = rows,
+        .cols = cols,
+        .data = calloc((size_t)rows * cols, sizeof(float))
+    };
 
     if (m.data == NULL) 
     {
@@ -30,9 +27,7 @@ void matrix_free(Matrix* m)
 {
     free(m->data);
 
-    m->data = NULL;
-    m->rows = 0;
-    m->cols = 0;
+    *m = (Matrix){0};
 }
 
 float matrix_get(Matrix m, int row , int col) 

@@ -1,9 +1,9 @@
-#include "mlp_layer.h"
+#include "dense.h"
 #include "initializer.h"
 #include <stddef.h>
 #include <assert.h>
 
-MLPLayer mlp_layer_create_with_initializer(
+DenseLayer dense_create_with_initializer(
     int input_size,
     int output_size,
     ActivationFunction activation,
@@ -17,7 +17,7 @@ MLPLayer mlp_layer_create_with_initializer(
     assert(activation_derivative != NULL);
     assert(initializer != NULL);
 
-    MLPLayer layer;
+    DenseLayer layer;
     layer.input_size = input_size;
     layer.output_size = output_size;
     layer.activation = activation;
@@ -36,14 +36,14 @@ MLPLayer mlp_layer_create_with_initializer(
     return layer;
 }
 
-MLPLayer mlp_layer_create(
+DenseLayer dense_create(
     int input_size,
     int output_size,
     ActivationFunction activation,
     ActivationFunction activation_derivative
 )
 {
-    return mlp_layer_create_with_initializer(
+    return dense_create_with_initializer(
         input_size,
         output_size,
         activation,
@@ -52,7 +52,7 @@ MLPLayer mlp_layer_create(
     );
 }
 
-void mlp_layer_free(MLPLayer* layer)
+void dense_free(DenseLayer* layer)
 {
     matrix_free(&layer->weights);
     matrix_free(&layer->biases);
@@ -70,7 +70,7 @@ void mlp_layer_free(MLPLayer* layer)
     layer->activation_derivative = NULL;
 }
 
-void mlp_layer_forward(MLPLayer* layer, Matrix input)
+void dense_forward(DenseLayer* layer, Matrix input)
 {
     assert(input.cols == layer->input_size);
     assert(input.rows == 1);
@@ -90,7 +90,7 @@ void mlp_layer_forward(MLPLayer* layer, Matrix input)
     matrix_free(&xw);
 }
 
-Matrix mlp_layer_backward(MLPLayer* layer, Matrix input, Matrix d_output)
+Matrix dense_backward(DenseLayer* layer, Matrix input, Matrix d_output)
 {
     assert(layer != NULL);
 

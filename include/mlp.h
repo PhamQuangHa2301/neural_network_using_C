@@ -1,7 +1,7 @@
 #ifndef MLP_H
 #define MLP_H
 
-#include "mlp_layer.h"
+#include "dense.h"
 #include "loss.h"
 #include "optimizer.h"
 
@@ -10,7 +10,7 @@ typedef struct
     int layer_count;
     int capacity;
 
-    MLPLayer* layers;
+    DenseLayer* layers;
 
     LossFunction loss;
     LossDerivative loss_derivative;
@@ -21,7 +21,7 @@ typedef struct
 
 MLP mlp_create(int capacity);
 
-void mlp_add_layer(MLP* mlp, MLPLayer layer);
+void mlp_add_layer(MLP* mlp, DenseLayer layer);
 
 Matrix mlp_forward(MLP* mlp, Matrix input);
 

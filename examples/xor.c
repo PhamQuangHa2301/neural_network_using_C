@@ -44,7 +44,7 @@ int main(void)
 
     mlp_add_layer(
         &mlp,
-        mlp_layer_create_with_initializer(
+        dense_create_with_initializer(
             2,
             4,
             tanh_activation,
@@ -57,7 +57,7 @@ int main(void)
 
     mlp_add_layer(
         &mlp,
-        mlp_layer_create_with_initializer(
+        dense_create_with_initializer(
             4,
             1,
             sigmoid,

@@ -25,7 +25,7 @@ MLP mlp_create(int capacity)
     MLP mlp = {0};
     mlp.capacity = capacity;
     mlp.layer_count = 0;
-    mlp.layers = calloc(capacity, sizeof(MLPLayer));
+    mlp.layers = calloc(capacity, sizeof(DenseLayer));
     if (mlp.layers == NULL)
     {
         fprintf(stderr, "NN allocation failed\n");
@@ -35,14 +35,14 @@ MLP mlp_create(int capacity)
     return mlp;
 }
 
-void mlp_add_layer(MLP* mlp, MLPLayer layer)
+void mlp_add_layer(MLP* mlp, DenseLayer layer)
 {
     assert(mlp != NULL);
     assert(mlp->layer_count < mlp->capacity);
 
     if (mlp->layer_count > 0)
     {
-        MLPLayer* previous = &mlp->layers[mlp->layer_count - 1];
+        DenseLayer* previous = &mlp->layers[mlp->layer_count - 1];
 
         assert(previous->output_size == layer.input_size);
     }
@@ -57,7 +57,7 @@ Matrix mlp_forward(MLP* mlp, Matrix input)
     Matrix current = input;
     for (int i = 0; i < mlp->layer_count; i++)
     {
-        mlp_layer_forward(&mlp->layers[i], current);
+        dense_forward(&mlp->layers[i], current);
         current = mlp->layers[i].output;
     }
     return current;
@@ -68,7 +68,7 @@ void mlp_free(MLP* mlp)
     assert(mlp != NULL);
     for (int i = 0; i < mlp->layer_count; i++)
     {
-        mlp_layer_free(&mlp->layers[i]);
+        dense_free(&mlp->layers[i]);
     }
     free(mlp->layers);
     *mlp = (MLP){0};
@@ -84,7 +84,7 @@ void mlp_summary(const MLP* mlp)
 
     for (int i = 0; i < mlp->layer_count; i++)
     {
-        const MLPLayer* layer = &mlp->layers[i];
+        const DenseLayer* layer = &mlp->layers[i];
         size_t weights =
             (size_t)layer->input_size * layer->output_size;
         size_t biases = layer->output_size;
@@ -137,7 +137,7 @@ void mlp_backward(MLP* mlp, Matrix input, Matrix target)
             layer_input = mlp->layers[i - 1].output;
         }
 
-        Matrix d_input = mlp_layer_backward(&mlp->layers[i], layer_input, gradient);
+        Matrix d_input = dense_backward(&mlp->layers[i], layer_input, gradient);
         matrix_free(&gradient);
         gradient = d_input;
     }

@@ -29,7 +29,7 @@ Optimizer optimizer_sgd(float learning_rate)
     return optimizer;
 }
 
-void mlp_optimizer_step(Optimizer* optimizer, MLPLayer* layer)
+void mlp_optimizer_step(Optimizer* optimizer, DenseLayer* layer)
 {
     assert(optimizer != NULL);
     assert(layer != NULL);

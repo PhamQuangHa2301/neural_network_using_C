@@ -1,7 +1,7 @@
 #ifndef OPTIMIZER_H
 #define OPTIMIZER_H
 
-#include "mlp_layer.h"
+#include "dense.h"
 
 typedef enum
 {
@@ -17,6 +17,6 @@ typedef struct
 
 Optimizer optimizer_sgd(float learning_rate);
 
-void mlp_optimizer_step(Optimizer* optimizer, MLPLayer* layer);
+void mlp_optimizer_step(Optimizer* optimizer, DenseLayer* layer);
 
 #endif

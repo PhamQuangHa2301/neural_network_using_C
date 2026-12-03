@@ -1,5 +1,5 @@
-#ifndef LAYER_H
-#define LAYER_H
+#ifndef MLP_LAYER_H
+#define MLP_LAYER_H
 
 #include "matrix.h"
 #include "activation.h"
@@ -24,9 +24,9 @@ typedef struct
     ActivationFunction activation;
     ActivationFunction activation_derivative;
 
-} Layer;
+} MLPLayer;
 
-Layer layer_create_with_initializer(
+MLPLayer mlp_layer_create_with_initializer(
     int input_size,
     int output_size,
     ActivationFunction activation,
@@ -34,17 +34,17 @@ Layer layer_create_with_initializer(
     InitializerFunction initializer
 );
 
-Layer layer_create(
+MLPLayer mlp_layer_create(
     int input_size,
     int output_size,
     ActivationFunction activation,
     ActivationFunction activation_derivative
 );
 
-void layer_free(Layer* layer);
+void mlp_layer_free(MLPLayer* layer);
 
-void layer_forward(Layer* layer, Matrix input);
+void mlp_layer_forward(MLPLayer* layer, Matrix input);
 
-Matrix layer_backward(Layer* layer, Matrix input, Matrix d_output);
+Matrix mlp_layer_backward(MLPLayer* layer, Matrix input, Matrix d_output);
 
 #endif

@@ -1,9 +1,9 @@
-#include "layer.h"
+#include "mlp_layer.h"
 #include "initializer.h"
 #include <stddef.h>
 #include <assert.h>
 
-Layer layer_create_with_initializer(
+MLPLayer mlp_layer_create_with_initializer(
     int input_size,
     int output_size,
     ActivationFunction activation,
@@ -17,7 +17,7 @@ Layer layer_create_with_initializer(
     assert(activation_derivative != NULL);
     assert(initializer != NULL);
 
-    Layer layer;
+    MLPLayer layer;
     layer.input_size = input_size;
     layer.output_size = output_size;
     layer.activation = activation;
@@ -36,14 +36,14 @@ Layer layer_create_with_initializer(
     return layer;
 }
 
-Layer layer_create(
+MLPLayer mlp_layer_create(
     int input_size,
     int output_size,
     ActivationFunction activation,
     ActivationFunction activation_derivative
 )
 {
-    return layer_create_with_initializer(
+    return mlp_layer_create_with_initializer(
         input_size,
         output_size,
         activation,
@@ -52,7 +52,7 @@ Layer layer_create(
     );
 }
 
-void layer_free(Layer* layer)
+void mlp_layer_free(MLPLayer* layer)
 {
     matrix_free(&layer->weights);
     matrix_free(&layer->biases);
@@ -70,7 +70,7 @@ void layer_free(Layer* layer)
     layer->activation_derivative = NULL;
 }
 
-void layer_forward(Layer* layer, Matrix input)
+void mlp_layer_forward(MLPLayer* layer, Matrix input)
 {
     assert(input.cols == layer->input_size);
     assert(input.rows == 1);
@@ -90,7 +90,7 @@ void layer_forward(Layer* layer, Matrix input)
     matrix_free(&xw);
 }
 
-Matrix layer_backward(Layer* layer, Matrix input, Matrix d_output)
+Matrix mlp_layer_backward(MLPLayer* layer, Matrix input, Matrix d_output)
 {
     assert(layer != NULL);
 

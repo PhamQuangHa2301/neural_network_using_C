@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "nn.h"
+#include "mlp.h"
 
 int main(void)
 {
@@ -38,13 +38,13 @@ int main(void)
 
     /* Create Neural Network */
 
-    NeuralNetwork nn = nn_create(2);
+    MLP mlp = mlp_create(2);
 
     /* Hidden layer */
 
-    nn_add_layer(
-        &nn,
-        layer_create_with_initializer(
+    mlp_add_layer(
+        &mlp,
+        mlp_layer_create_with_initializer(
             2,
             4,
             tanh_activation,
@@ -55,9 +55,9 @@ int main(void)
 
     /* Output layer */
 
-    nn_add_layer(
-        &nn,
-        layer_create_with_initializer(
+    mlp_add_layer(
+        &mlp,
+        mlp_layer_create_with_initializer(
             4,
             1,
             sigmoid,
@@ -68,26 +68,26 @@ int main(void)
 
     /* Compile model */
 
-    nn_compile(
-        &nn,
+    mlp_compile(
+        &mlp,
         optimizer_sgd(0.1f),
         mean_squared_error,
         mean_squared_error_derivative
     );
 
-    nn_summary(&nn);
+    mlp_summary(&mlp);
 
     /* Evaluate before training */
 
     printf(
         "Initial loss: %f\n",
-        nn_evaluate(&nn, inputs, targets)
+        mlp_evaluate(&mlp, inputs, targets)
     );
 
     /* Train model */
 
-    nn_fit(
-        &nn,
+    mlp_fit(
+        &mlp,
         inputs,
         targets,
         10000,
@@ -98,7 +98,7 @@ int main(void)
 
     printf(
         "Final loss: %f\n",
-        nn_evaluate(&nn, inputs, targets)
+        mlp_evaluate(&mlp, inputs, targets)
     );
 
     /* Test predictions */
@@ -109,7 +109,7 @@ int main(void)
     {
         Matrix input = matrix_get_row(inputs, i);
 
-        Matrix prediction = nn_forward(&nn, input);
+        Matrix prediction = mlp_forward(&mlp, input);
 
         float p = prediction.data[0];
 
@@ -127,7 +127,7 @@ int main(void)
     matrix_free(&inputs);
     matrix_free(&targets);
 
-    nn_free(&nn);
+    mlp_free(&mlp);
 
     return 0;
 }

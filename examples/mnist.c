@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "nn.h"
+#include "mlp.h"
 
 enum
 {
@@ -10,7 +10,7 @@ enum
     PIXELS = SIDE * SIDE,
     CLASSES = 10,
     HIDDEN_UNITS = 64,
-    EPOCHS = 5,
+    EPOCHS = 20,
     VERBOSE = 1,
     TRAIN_SAMPLES = 60000,
     TEST_SAMPLES = 10000
@@ -104,18 +104,18 @@ int main(void)
     printf("Loaded %d training samples\n", TRAIN_SAMPLES);
 
     srand(42);
-    NeuralNetwork nn = nn_create(2);
-    nn_add_layer(&nn, layer_create_with_initializer(
+    MLP mlp = mlp_create(2);
+    mlp_add_layer(&mlp, mlp_layer_create_with_initializer(
         PIXELS, HIDDEN_UNITS, relu, relu_derivative, he_uniform
     ));
-    nn_add_layer(&nn, layer_create_with_initializer(
+    mlp_add_layer(&mlp, mlp_layer_create_with_initializer(
         HIDDEN_UNITS, CLASSES, sigmoid, sigmoid_derivative, xavier_uniform
     ));
 
-    nn_summary(&nn);
-    nn_compile(&nn, optimizer_sgd(0.1f),
+    mlp_summary(&mlp);
+    mlp_compile(&mlp, optimizer_sgd(0.1f),
                mean_squared_error, mean_squared_error_derivative);
-    nn_fit(&nn, inputs, targets, EPOCHS, VERBOSE);
+    mlp_fit(&mlp, inputs, targets, EPOCHS, VERBOSE);
     matrix_free(&targets);
     matrix_free(&inputs);
 
@@ -125,16 +125,16 @@ int main(void)
                      "data/t10k-labels.idx1-ubyte",
                      TEST_SAMPLES, &test_inputs, &test_targets) != EXIT_SUCCESS)
     {
-        nn_free(&nn);
+        mlp_free(&mlp);
         return EXIT_FAILURE;
     }
     printf("Loaded %d test samples\n", TEST_SAMPLES);
 
-    float accuracy = nn_accuracy(&nn, test_inputs, test_targets);
+    float accuracy = mlp_accuracy(&mlp, test_inputs, test_targets);
     printf("Test accuracy: %.2f%%\n", accuracy * 100.0f);
 
     matrix_free(&test_targets);
     matrix_free(&test_inputs);
-    nn_free(&nn);
+    mlp_free(&mlp);
     return EXIT_SUCCESS;
 }

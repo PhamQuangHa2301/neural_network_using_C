@@ -1,4 +1,4 @@
-#include "neural_network.h"
+#include "mlp.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -18,73 +18,73 @@ static int row_argmax(Matrix row)
     return best;
 }
 
-NeuralNetwork nn_create(int capacity)
+MLP mlp_create(int capacity)
 {
     assert(capacity > 0);
 
-    NeuralNetwork nn = {0};
-    nn.capacity = capacity;
-    nn.layer_count = 0;
-    nn.layers = calloc(capacity, sizeof(Layer));
-    if (nn.layers == NULL)
+    MLP mlp = {0};
+    mlp.capacity = capacity;
+    mlp.layer_count = 0;
+    mlp.layers = calloc(capacity, sizeof(MLPLayer));
+    if (mlp.layers == NULL)
     {
         fprintf(stderr, "NN allocation failed\n");
         exit(EXIT_FAILURE);
     }
 
-    return nn;
+    return mlp;
 }
 
-void nn_add_layer(NeuralNetwork* nn, Layer layer)
+void mlp_add_layer(MLP* mlp, MLPLayer layer)
 {
-    assert(nn != NULL);
-    assert(nn->layer_count < nn->capacity);
+    assert(mlp != NULL);
+    assert(mlp->layer_count < mlp->capacity);
 
-    if (nn->layer_count > 0)
+    if (mlp->layer_count > 0)
     {
-        Layer* previous = &nn->layers[nn->layer_count - 1];
+        MLPLayer* previous = &mlp->layers[mlp->layer_count - 1];
 
         assert(previous->output_size == layer.input_size);
     }
-    nn->layers[nn->layer_count++] = layer;
+    mlp->layers[mlp->layer_count++] = layer;
 }
 
-Matrix nn_forward(NeuralNetwork* nn, Matrix input)
+Matrix mlp_forward(MLP* mlp, Matrix input)
 {
-    assert(nn != NULL);
-    assert(nn->layer_count > 0);
+    assert(mlp != NULL);
+    assert(mlp->layer_count > 0);
 
     Matrix current = input;
-    for (int i = 0; i < nn->layer_count; i++)
+    for (int i = 0; i < mlp->layer_count; i++)
     {
-        layer_forward(&nn->layers[i], current);
-        current = nn->layers[i].output;
+        mlp_layer_forward(&mlp->layers[i], current);
+        current = mlp->layers[i].output;
     }
     return current;
 }
 
-void nn_free(NeuralNetwork* nn)
+void mlp_free(MLP* mlp)
 {
-    assert(nn != NULL);
-    for (int i = 0; i < nn->layer_count; i++)
+    assert(mlp != NULL);
+    for (int i = 0; i < mlp->layer_count; i++)
     {
-        layer_free(&nn->layers[i]);
+        mlp_layer_free(&mlp->layers[i]);
     }
-    free(nn->layers);
-    *nn = (NeuralNetwork){0};
+    free(mlp->layers);
+    *mlp = (MLP){0};
 }
 
-void nn_summary(const NeuralNetwork* nn)
+void mlp_summary(const MLP* mlp)
 {
-    assert(nn != NULL);
+    assert(mlp != NULL);
 
     size_t total_params = 0;
-    printf("Neural Network Summary\n");
+    printf("MLP Summary\n");
     printf("----------------------------------------\n");
 
-    for (int i = 0; i < nn->layer_count; i++)
+    for (int i = 0; i < mlp->layer_count; i++)
     {
-        const Layer* layer = &nn->layers[i];
+        const MLPLayer* layer = &mlp->layers[i];
         size_t weights =
             (size_t)layer->input_size * layer->output_size;
         size_t biases = layer->output_size;
@@ -103,28 +103,28 @@ void nn_summary(const NeuralNetwork* nn)
     printf("Total parameters: %zu\n", total_params);
 }
 
-void nn_compile(NeuralNetwork* nn, Optimizer optimizer, LossFunction loss, LossDerivative loss_derivative)
+void mlp_compile(MLP* mlp, Optimizer optimizer, LossFunction loss, LossDerivative loss_derivative)
 {
-    assert(nn != NULL);
+    assert(mlp != NULL);
     assert(loss != NULL);
     assert(loss_derivative != NULL);
     assert(&optimizer != NULL);
 
-    nn->optimizer = optimizer;
-    nn->loss = loss;
-    nn->loss_derivative = loss_derivative;
+    mlp->optimizer = optimizer;
+    mlp->loss = loss;
+    mlp->loss_derivative = loss_derivative;
 }
 
-void nn_backward(NeuralNetwork* nn, Matrix input, Matrix target)
+void mlp_backward(MLP* mlp, Matrix input, Matrix target)
 {
-    assert(nn != NULL);
-    assert(nn->layer_count > 0);
-    assert(nn->loss != NULL);
+    assert(mlp != NULL);
+    assert(mlp->layer_count > 0);
+    assert(mlp->loss != NULL);
 
-    Matrix prediction = nn->layers[nn->layer_count - 1].output;
+    Matrix prediction = mlp->layers[mlp->layer_count - 1].output;
 
-    Matrix gradient = nn->loss_derivative(prediction, target);
-    for (int i = nn->layer_count - 1; i >= 0; i--)
+    Matrix gradient = mlp->loss_derivative(prediction, target);
+    for (int i = mlp->layer_count - 1; i >= 0; i--)
     {
         Matrix layer_input;
 
@@ -134,55 +134,55 @@ void nn_backward(NeuralNetwork* nn, Matrix input, Matrix target)
         }
         else
         {
-            layer_input = nn->layers[i - 1].output;
+            layer_input = mlp->layers[i - 1].output;
         }
 
-        Matrix d_input = layer_backward(&nn->layers[i], layer_input, gradient);
+        Matrix d_input = mlp_layer_backward(&mlp->layers[i], layer_input, gradient);
         matrix_free(&gradient);
         gradient = d_input;
     }
     matrix_free(&gradient);
 }
 
-void nn_update(NeuralNetwork* nn)
+void mlp_update(MLP* mlp)
 {
-    assert(nn != NULL);
-    assert(nn->optimizer.learning_rate > 0.0f);
+    assert(mlp != NULL);
+    assert(mlp->optimizer.learning_rate > 0.0f);
     
-    for (int i = 0; i < nn->layer_count; i++)
+    for (int i = 0; i < mlp->layer_count; i++)
     {
-        optimizer_step(&nn->optimizer, &nn->layers[i]);
+        mlp_optimizer_step(&mlp->optimizer, &mlp->layers[i]);
     }
 }
 
-float nn_train_step(NeuralNetwork* nn, Matrix input, Matrix target)
+float mlp_train_step(MLP* mlp, Matrix input, Matrix target)
 {
-    assert(nn != NULL);
-    assert(nn->loss != NULL);
-    assert(nn->loss_derivative != NULL);
+    assert(mlp != NULL);
+    assert(mlp->loss != NULL);
+    assert(mlp->loss_derivative != NULL);
 
      /* Forward propagation */
-    Matrix prediction = nn_forward(nn, input);
+    Matrix prediction = mlp_forward(mlp, input);
     /* Calculate loss */
-    float loss = nn->loss(prediction, target);
+    float loss = mlp->loss(prediction, target);
     /* Backpropagation */
-    nn_backward(nn, input, target);
+    mlp_backward(mlp, input, target);
      /* Update weights and biases */
-    nn_update(nn);
+    mlp_update(mlp);
 
     return loss;
 }
 
-void nn_fit(NeuralNetwork* nn, Matrix inputs, Matrix targets, int epochs, int verbose)
+void mlp_fit(MLP* mlp, Matrix inputs, Matrix targets, int epochs, int verbose)
 {
-    assert(nn != NULL);
-    assert(nn->layer_count > 0);
+    assert(mlp != NULL);
+    assert(mlp->layer_count > 0);
     assert(inputs.rows == targets.rows);
     assert(inputs.rows > 0);
     assert(epochs > 0);
 
-    assert(inputs.cols == nn->layers[0].input_size);
-    assert(targets.cols == nn->layers[nn->layer_count - 1].output_size);
+    assert(inputs.cols == mlp->layers[0].input_size);
+    assert(targets.cols == mlp->layers[mlp->layer_count - 1].output_size);
 
     int samples = inputs.rows;
     clock_t start_trainning = clock();
@@ -197,7 +197,7 @@ void nn_fit(NeuralNetwork* nn, Matrix inputs, Matrix targets, int epochs, int ve
             Matrix input = matrix_get_row(inputs, i);
             Matrix target = matrix_get_row(targets, i);
 
-            float loss = nn_train_step(nn, input, target);
+            float loss = mlp_train_step(mlp, input, target);
             total_loss += loss;
         }
 
@@ -216,10 +216,10 @@ void nn_fit(NeuralNetwork* nn, Matrix inputs, Matrix targets, int epochs, int ve
     printf("Total Training Time: %.2f\n", trainning_time_sec);
 }
 
-float nn_evaluate(NeuralNetwork* nn, Matrix inputs, Matrix targets)
+float mlp_evaluate(MLP* mlp, Matrix inputs, Matrix targets)
 {
-    assert(nn != NULL);
-    assert(nn->loss != NULL);
+    assert(mlp != NULL);
+    assert(mlp->loss != NULL);
     assert(inputs.rows == targets.rows);
     assert(inputs.rows > 0);
 
@@ -230,28 +230,28 @@ float nn_evaluate(NeuralNetwork* nn, Matrix inputs, Matrix targets)
         Matrix input = matrix_get_row(inputs, i);
         Matrix target = matrix_get_row(targets, i);
 
-        Matrix prediction = nn_forward(nn, input);
-        float loss = nn->loss(prediction, target);
+        Matrix prediction = mlp_forward(mlp, input);
+        float loss = mlp->loss(prediction, target);
         total_loss += loss;
     }
     return total_loss / inputs.rows;
 }
 
-float nn_accuracy(NeuralNetwork* nn, Matrix inputs, Matrix targets)
+float mlp_accuracy(MLP* mlp, Matrix inputs, Matrix targets)
 {
-    assert(nn != NULL);
-    assert(nn->layer_count > 0);
+    assert(mlp != NULL);
+    assert(mlp->layer_count > 0);
     assert(inputs.rows > 0 && inputs.rows == targets.rows);
-    assert(inputs.cols == nn->layers[0].input_size);
+    assert(inputs.cols == mlp->layers[0].input_size);
     assert(targets.cols > 1);
-    assert(targets.cols == nn->layers[nn->layer_count - 1].output_size);
+    assert(targets.cols == mlp->layers[mlp->layer_count - 1].output_size);
 
     int correct = 0;
     for (int i = 0; i < inputs.rows; i++)
     {
         Matrix input = matrix_get_row(inputs, i);
         Matrix target = matrix_get_row(targets, i);
-        Matrix scores = nn_forward(nn, input);
+        Matrix scores = mlp_forward(mlp, input);
 
         if (row_argmax(scores) == row_argmax(target))
         {

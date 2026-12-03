@@ -2,7 +2,7 @@
 .DELETE_ON_ERROR:
 
 BUILD_DIR := build
-LIBRARY := $(BUILD_DIR)/libnn.a
+LIBRARY := $(BUILD_DIR)/libmlp.a
 SOURCES := $(wildcard src/*.c)
 OBJECTS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SOURCES))
 HEADERS := $(wildcard include/*.h)
